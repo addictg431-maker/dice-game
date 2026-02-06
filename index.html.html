@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dice Game - Casino Style</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Chakra+Petch:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0f1419;
+            --bg-secondary: #1a1f2e;
+            --bg-card: #1e2433;
+            --accent-green: #00e701;
+            --accent-green-dark: #00b800;
+            --accent-red: #ff003c;
+            --text-primary: #ffffff;
+            --text-secondary: #8a92a6;
+            --border-color: #2a3140;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Chakra Petch', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(0, 231, 1, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(0, 231, 1, 0.05) 0%, transparent 50%);
+            z-index: 0;
+            animation: pulse 8s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-family: 'Space Mono', monospace;
+            font-size: 3rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--accent-green), #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(0, 231, 1, 0.3);
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 25px;
+            color: var(--text-primary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Balance Display */
+        .balance-display {
+            background: linear-gradient(135deg, rgba(0, 231, 1, 0.1), rgba(0, 231, 1, 0.05));
+            border: 2px solid var(--accent-green);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .balance-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 5px;
+        }
+
+        .balance-amount {
+            font-family: 'Space Mono', monospace;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--accent-green);
+            text-shadow: 0 0 20px rgba(0, 231, 1, 0.5);
+        }
+
+        /* Dice Display */
+        .dice-container {
+            position: relative;
+            height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 40px 0;
+            perspective: 1000px;
+        }
+
+        .dice-track {
+            position: relative;
+            width: 100%;
+            height: 8px;
+            background: var(--bg-secondary);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .dice-fill {
+            position: absolute;
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-green), #00ff88);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .dice-result-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .dice-number {
+            font-family: 'Space Mono', monospace;
+            font-size: 6rem;
+            font-weight: 700;
+            color: var(--accent-green);
+            text-shadow: 
+                0 0 20px rgba(0, 231, 1, 0.6),
+                0 0 40px rgba(0, 231, 1, 0.4),
+                0 0 60px rgba(0, 231, 1, 0.2);
+            animation: numberGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes numberGlow {
+            0%, 100% { text-shadow: 0 0 20px rgba(0, 231, 1, 0.6), 0 0 40px rgba(0, 231, 1, 0.4); }
+            50% { text-shadow: 0 0 30px rgba(0, 231, 1, 0.8), 0 0 60px rgba(0, 231, 1, 0.6); }
+        }
+
+        .dice-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .rolling {
+            animation: roll 0.5s ease-in-out;
+        }
+
+        @keyframes roll {
+            0% { transform: translate(-50%, -50%) scale(1) rotateX(0deg); }
+            50% { transform: translate(-50%, -50%) scale(1.2) rotateX(180deg); }
+            100% { transform: translate(-50%, -50%) scale(1) rotateX(360deg); }
+        }
+
+        /* Controls */
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        input[type="number"],
+        input[type="range"] {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'Space Mono', monospace;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        input[type="number"]:focus,
+        input[type="range"]:focus {
+            outline: none;
+            border-color: var(--accent-green);
+            box-shadow: 0 0 0 3px rgba(0, 231, 1, 0.1);
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            height: 6px;
+            background: var(--bg-secondary);
+            padding: 0;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 231, 1, 0.5);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 0 10px rgba(0, 231, 1, 0.5);
+        }
+
+        .bet-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .bet-btn {
+            padding: 10px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .bet-btn:hover {
+            background: var(--border-color);
+            transform: translateY(-2px);
+        }
+
+        .toggle-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            padding: 12px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .toggle-btn.active {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+            color: var(--bg-primary);
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-box {
+            background: var(--bg-secondary);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-family: 'Space Mono', monospace;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--accent-green);
+        }
+
+        .roll-button {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, var(--accent-green), var(--accent-green-dark));
+            border: none;
+            border-radius: 12px;
+            color: var(--bg-primary);
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(0, 231, 1, 0.3);
+            margin-top: 30px;
+        }
+
+        .roll-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 30px rgba(0, 231, 1, 0.5);
+        }
+
+        .roll-button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .roll-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* History */
+        .history-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .history-result {
+            font-family: 'Space Mono', monospace;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .history-result.win {
+            color: var(--accent-green);
+        }
+
+        .history-result.loss {
+            color: var(--accent-red);
+        }
+
+        .history-details {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+        }
+
+        /* Result Animation */
+        .result-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .result-overlay.show {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .result-message {
+            font-family: 'Space Mono', monospace;
+            font-size: 4rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            animation: popIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .result-message.win {
+            color: var(--accent-green);
+            text-shadow: 
+                0 0 20px rgba(0, 231, 1, 0.8),
+                0 0 40px rgba(0, 231, 1, 0.6),
+                0 0 60px rgba(0, 231, 1, 0.4);
+        }
+
+        .result-message.loss {
+            color: var(--accent-red);
+            text-shadow: 
+                0 0 20px rgba(255, 0, 60, 0.8),
+                0 0 40px rgba(255, 0, 60, 0.6),
+                0 0 60px rgba(255, 0, 60, 0.4);
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: scale(0);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.2);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-green);
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 2rem;
+            }
+
+            .dice-number {
+                font-size: 4rem;
+            }
+
+            .result-message {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎲 DICE</h1>
+            <div class="subtitle">Casino Game</div>
+        </header>
+
+        <div class="main-grid">
+            <!-- Main Game Area -->
+            <div>
+                <div class="card">
+                    <div class="balance-display">
+                        <div class="balance-label">Solde</div>
+                        <div class="balance-amount" id="balance">1000.00</div>
+                    </div>
+
+                    <div class="dice-container">
+                        <div class="dice-track">
+                            <div class="dice-fill" id="diceFill"></div>
+                        </div>
+                        <div class="dice-result-container" id="diceResultContainer">
+                            <div class="dice-number" id="diceNumber">50.00</div>
+                            <div class="dice-label">Résultat</div>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-label">Mise</label>
+                        <div class="input-group">
+                            <input type="number" id="betAmount" value="10" min="0.01" step="0.01">
+                        </div>
+                        <div class="bet-buttons">
+                            <button class="bet-btn" onclick="adjustBet(0.5)">½</button>
+                            <button class="bet-btn" onclick="adjustBet(2)">2×</button>
+                            <button class="bet-btn" onclick="setBet(10)">10</button>
+                            <button class="bet-btn" onclick="setBet(100)">100</button>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-label">Direction</label>
+                        <div class="toggle-group">
+                            <button class="toggle-btn active" id="rollOverBtn" onclick="setDirection('over')">ROLL OVER</button>
+                            <button class="toggle-btn" id="rollUnderBtn" onclick="setDirection('under')">ROLL UNDER</button>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-label">
+                            Nombre cible: <span id="targetValue">50.00</span>
+                        </label>
+                        <input type="range" id="targetSlider" min="0.01" max="99.99" step="0.01" value="50">
+                    </div>
+
+                    <div class="stats-row">
+                        <div class="stat-box">
+                            <div class="stat-label">Probabilité de gagner</div>
+                            <div class="stat-value" id="winChance">50.00%</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">Multiplicateur</div>
+                            <div class="stat-value" id="multiplier">1.98×</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">Gain potentiel</div>
+                            <div class="stat-value" id="potentialWin">19.80</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">Profit potentiel</div>
+                            <div class="stat-value" id="potentialProfit">9.80</div>
+                        </div>
+                    </div>
+
+                    <button class="roll-button" id="rollBtn" onclick="rollDice()">
+                        🎲 LANCER LE DÉ
+                    </button>
+                </div>
+            </div>
+
+            <!-- History Sidebar -->
+            <div>
+                <div class="card">
+                    <h2 class="card-title">📊 Historique</h2>
+                    <div class="history-list" id="historyList">
+                        <div style="text-align: center; color: var(--text-secondary); padding: 40px 20px;">
+                            Aucune partie jouée
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Overlay -->
+    <div class="result-overlay" id="resultOverlay">
+        <div class="result-message" id="resultMessage"></div>
+    </div>
+
+    <script>
+        // Game State
+        let balance = 1000;
+        let direction = 'over';
+        let target = 50;
+        let history = [];
+        let isRolling = false;
+
+        // House edge (1% - like most dice games)
+        const HOUSE_EDGE = 0.01;
+
+        // Elements
+        const balanceEl = document.getElementById('balance');
+        const betAmountEl = document.getElementById('betAmount');
+        const targetSliderEl = document.getElementById('targetSlider');
+        const targetValueEl = document.getElementById('targetValue');
+        const diceNumberEl = document.getElementById('diceNumber');
+        const diceFillEl = document.getElementById('diceFill');
+        const winChanceEl = document.getElementById('winChance');
+        const multiplierEl = document.getElementById('multiplier');
+        const potentialWinEl = document.getElementById('potentialWin');
+        const potentialProfitEl = document.getElementById('potentialProfit');
+        const rollBtnEl = document.getElementById('rollBtn');
+        const historyListEl = document.getElementById('historyList');
+        const resultOverlayEl = document.getElementById('resultOverlay');
+        const resultMessageEl = document.getElementById('resultMessage');
+        const diceResultContainerEl = document.getElementById('diceResultContainer');
+
+        // Initialize
+        updateStats();
+        updateDiceFill();
+
+        // Event Listeners
+        targetSliderEl.addEventListener('input', (e) => {
+            target = parseFloat(e.target.value);
+            targetValueEl.textContent = target.toFixed(2);
+            updateStats();
+            updateDiceFill();
+        });
+
+        betAmountEl.addEventListener('input', updateStats);
+
+        function setDirection(dir) {
+            direction = dir;
+            document.getElementById('rollOverBtn').classList.toggle('active', dir === 'over');
+            document.getElementById('rollUnderBtn').classList.toggle('active', dir === 'under');
+            updateStats();
+            updateDiceFill();
+        }
+
+        function adjustBet(multiplier) {
+            const currentBet = parseFloat(betAmountEl.value) || 0;
+            betAmountEl.value = (currentBet * multiplier).toFixed(2);
+            updateStats();
+        }
+
+        function setBet(amount) {
+            betAmountEl.value = amount.toFixed(2);
+            updateStats();
+        }
+
+        function updateStats() {
+            const bet = parseFloat(betAmountEl.value) || 0;
+            
+            // Calculate win chance based on direction and target
+            let winChance;
+            if (direction === 'over') {
+                winChance = 100 - target;
+            } else {
+                winChance = target;
+            }
+            
+            // Apply house edge to multiplier
+            const multiplier = winChance > 0 ? (100 / winChance) * (1 - HOUSE_EDGE) : 0;
+            const potentialWin = bet * multiplier;
+            const potentialProfit = potentialWin - bet;
+            
+            winChanceEl.textContent = winChance.toFixed(2) + '%';
+            multiplierEl.textContent = multiplier.toFixed(2) + '×';
+            potentialWinEl.textContent = potentialWin.toFixed(2);
+            potentialProfitEl.textContent = potentialProfit.toFixed(2);
+        }
+
+        function updateDiceFill() {
+            if (direction === 'over') {
+                diceFillEl.style.left = target + '%';
+                diceFillEl.style.width = (100 - target) + '%';
+            } else {
+                diceFillEl.style.left = '0';
+                diceFillEl.style.width = target + '%';
+            }
+        }
+
+        function updateBalance() {
+            balanceEl.textContent = balance.toFixed(2);
+        }
+
+        async function rollDice() {
+            if (isRolling) return;
+            
+            const bet = parseFloat(betAmountEl.value);
+            
+            if (bet <= 0 || isNaN(bet)) {
+                alert('Veuillez entrer une mise valide');
+                return;
+            }
+            
+            if (bet > balance) {
+                alert('Solde insuffisant');
+                return;
+            }
+            
+            isRolling = true;
+            rollBtnEl.disabled = true;
+            
+            // Deduct bet
+            balance -= bet;
+            updateBalance();
+            
+            // Rolling animation
+            diceResultContainerEl.classList.add('rolling');
+            
+            // Simulate roll with animation
+            const rollDuration = 500;
+            const steps = 20;
+            const stepDuration = rollDuration / steps;
+            
+            for (let i = 0; i < steps; i++) {
+                setTimeout(() => {
+                    const randomNum = (Math.random() * 100).toFixed(2);
+                    diceNumberEl.textContent = randomNum;
+                }, i * stepDuration);
+            }
+            
+            // Final result after animation
+            setTimeout(() => {
+                // Generate result
+                const result = (Math.random() * 100).toFixed(2);
+                diceNumberEl.textContent = result;
+                diceResultContainerEl.classList.remove('rolling');
+                
+                // Check win
+                let isWin = false;
+                if (direction === 'over') {
+                    isWin = parseFloat(result) > target;
+                } else {
+                    isWin = parseFloat(result) < target;
+                }
+                
+                // Calculate payout
+                let payout = 0;
+                if (isWin) {
+                    const winChance = direction === 'over' ? (100 - target) : target;
+                    const multiplier = (100 / winChance) * (1 - HOUSE_EDGE);
+                    payout = bet * multiplier;
+                    balance += payout;
+                    updateBalance();
+                }
+                
+                // Show result overlay
+                showResultOverlay(isWin, payout);
+                
+                // Add to history
+                addToHistory({
+                    result: parseFloat(result),
+                    target,
+                    direction,
+                    bet,
+                    isWin,
+                    payout: isWin ? payout : 0,
+                    profit: isWin ? (payout - bet) : -bet,
+                    timestamp: new Date()
+                });
+                
+                isRolling = false;
+                rollBtnEl.disabled = false;
+            }, rollDuration);
+        }
+
+        function showResultOverlay(isWin, payout) {
+            resultMessageEl.textContent = isWin ? `WIN! +${(payout - parseFloat(betAmountEl.value)).toFixed(2)}` : 'LOSS';
+            resultMessageEl.className = 'result-message ' + (isWin ? 'win' : 'loss');
+            resultOverlayEl.classList.add('show');
+            
+            setTimeout(() => {
+                resultOverlayEl.classList.remove('show');
+            }, 2000);
+        }
+
+        function addToHistory(game) {
+            history.unshift(game);
+            
+            // Keep only last 50 games
+            if (history.length > 50) {
+                history = history.slice(0, 50);
+            }
+            
+            renderHistory();
+        }
+
+        function renderHistory() {
+            if (history.length === 0) {
+                historyListEl.innerHTML = `
+                    <div style="text-align: center; color: var(--text-secondary); padding: 40px 20px;">
+                        Aucune partie jouée
+                    </div>
+                `;
+                return;
+            }
+            
+            historyListEl.innerHTML = history.map(game => `
+                <div class="history-item">
+                    <div class="history-header">
+                        <div class="history-result ${game.isWin ? 'win' : 'loss'}">
+                            ${game.result.toFixed(2)}
+                        </div>
+                        <div class="history-result ${game.isWin ? 'win' : 'loss'}">
+                            ${game.profit > 0 ? '+' : ''}${game.profit.toFixed(2)}
+                        </div>
+                    </div>
+                    <div class="history-details">
+                        <span>${game.direction === 'over' ? '>' : '<'} ${game.target.toFixed(2)}</span>
+                        <span>Mise: ${game.bet.toFixed(2)}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Sound effects (optional - commented out but can be enabled)
+        function playSound(type) {
+            // You can add sound effects here
+            // const audio = new Audio(type === 'win' ? 'win.mp3' : 'lose.mp3');
+            // audio.play();
+        }
+    </script>
+</body>
+</html>
